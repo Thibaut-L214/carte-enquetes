@@ -13,6 +13,7 @@ Les réponses API sont mises en cache dans data/geocache.json.
 import csv
 import json
 import re
+import statistics
 import time
 import unicodedata
 import urllib.parse
@@ -29,6 +30,7 @@ REGIONS = {
     "Île-de-France": "11", "Normandie": "28", "Nouvelle-Aquitaine": "75", "Occitanie": "76",
     "Pays de la Loire": "52", "Provence-Alpes-Côte d Azur": "93",
 }
+REGION_NAMES = {code: nom for nom, code in REGIONS.items()}
 
 # Champs Notion publiés dans le GeoJSON. Exclus : liens internes (vidéos non floutées,
 # Drive, images brutes…) et « Lieu » brut, qui peut citer des personnes.
@@ -62,19 +64,15 @@ def norm(s):
     return "".join(c for c in s if c.isalnum())
 
 
-def q(params):
-    return urllib.parse.urlencode(params)
-
-
 def commune(nom, dep):
-    hits = get_json("https://geo.api.gouv.fr/communes?" + q(
+    hits = get_json("https://geo.api.gouv.fr/communes?" + urllib.parse.urlencode(
         {"nom": nom, "codeDepartement": dep, "fields": "nom,code,centre", "limit": 1}))
     if hits and hits[0].get("centre") and (
             hits[0].get("_score", 0) >= 0.6 or norm(hits[0]["nom"]) == norm(nom)):
         h = hits[0]
         return {"nom": h["nom"], "insee": h["code"], "coords": h["centre"]["coordinates"], "source": "geo.api.gouv.fr"}
     # Ancienne commune (fusionnée) : la BAN la connaît encore.
-    res = get_json("https://api-adresse.data.gouv.fr/search/?" + q(
+    res = get_json("https://api-adresse.data.gouv.fr/search/?" + urllib.parse.urlencode(
         {"q": nom, "type": "municipality", "limit": 5}))
     for f in res.get("features", []):
         p = f["properties"]
@@ -86,7 +84,13 @@ def commune(nom, dep):
 def centroid(kind, code):
     pts = [c["centre"]["coordinates"] for c in get_json(
         f"https://geo.api.gouv.fr/communes?{kind}={code}&fields=centre") if c.get("centre")]
-    return [round(sum(p[0] for p in pts) / len(pts), 5), round(sum(p[1] for p in pts) / len(pts), 5)]
+    return [round(statistics.fmean(p[0] for p in pts), 5), round(statistics.fmean(p[1] for p in pts), 5)]
+
+
+def area(nom, kind, code):
+    """Site approximatif : centroïde d'un département (kind=codeDepartement) ou d'une région."""
+    source = "centroïde département" if kind == "codeDepartement" else "centroïde région"
+    return {"nom": nom, "insee": None, "coords": centroid(kind, code), "source": source}
 
 
 def load_overrides():
@@ -108,26 +112,29 @@ def resolve(e, ov, failures):
                 sites.append(hit)
             else:
                 failures.append(f"#{num} commune introuvable : {nom} ({dep})")
-                sites.append({"nom": f"{nom} (centre dépt.)", "insee": None,
-                              "coords": centroid("codeDepartement", dep), "source": "centroïde département"})
+                sites.append(area(nom, "codeDepartement", dep))
         prec = "commune" if all(s["insee"] for s in sites) else "mixte"
         return sites, prec
     note = (ov or {}).get("note", "")
     if note.startswith("dept:"):
-        return [{"nom": f"Département {d}", "insee": None, "coords": centroid("codeDepartement", d),
-                 "source": "centroïde département"} for d in note[5:].split(";")], "departement"
+        return [area(f"Dépt. {d}", "codeDepartement", d) for d in note[5:].split(";")], "departement"
     if note.startswith("region:"):
-        return [{"nom": f"Région {r}", "insee": None, "coords": centroid("codeRegion", r),
-                 "source": "centroïde région"} for r in note[7:].split(";")], "region"
+        return [area(REGION_NAMES.get(r, f"Région {r}"), "codeRegion", r) for r in note[7:].split(";")], "region"
     if e["Département"]:
         d = e["Département"].split(" – ")[0]
-        return [{"nom": e["Département"], "insee": None, "coords": centroid("codeDepartement", d),
-                 "source": "centroïde département"}], "departement"
+        return [area(e["Département"], "codeDepartement", d)], "departement"
     regs = [r for r in e["Région"] if r in REGIONS]
     if len(regs) == 1:
-        return [{"nom": regs[0], "insee": None, "coords": centroid("codeRegion", REGIONS[regs[0]]),
-                 "source": "centroïde région"}], "region"
+        return [area(regs[0], "codeRegion", REGIONS[regs[0]])], "region"
     return [], "aucune"
+
+
+PLACEHOLDER = re.compile(r"[\s\-–—]*")
+
+
+def drop_placeholders(e):
+    """Notion contient des valeurs de remplissage (« – », « - ») : on les traite comme vides."""
+    return {k: None if isinstance(v, str) and PLACEHOLDER.fullmatch(v) else v for k, v in e.items()}
 
 
 ANONYMISATION = DATA / "private" / "anonymisation.csv"
@@ -178,7 +185,7 @@ def strings(o):
 
 
 def main():
-    raw = json.loads((DATA / "private" / "enquetes.raw.json").read_text(encoding="utf-8"))
+    raw = [drop_placeholders(e) for e in json.loads((DATA / "private" / "enquetes.raw.json").read_text(encoding="utf-8"))]
     rules = anonymise(raw)
     overrides = load_overrides()
     features, failures, stats = [], [], {}

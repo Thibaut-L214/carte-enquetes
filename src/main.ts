@@ -1,8 +1,8 @@
 import "@fontsource-variable/source-sans-3";
 import "./style.css";
-import { byNumero, cleanTitle, enquetes, formatDate, placeLabel, toPointCollection, uniqueSorted, type Enquete } from "./data";
+import { byNumero, cleanTitle, enquetes, esc, formatDate, placeLabel, toPointCollection, uniqueSorted, type Enquete } from "./data";
 import { renderDetail, wireVideo } from "./detail";
-import { createMap, type MapApi } from "./map";
+import type { MapApi } from "./map";
 
 // FatFrank : fichier du design system L214 (web214/lib-design-system). Graisse unique, déclarée 100–900 comme dans le DS.
 new FontFace("FatFrank", `url(${import.meta.env.BASE_URL}fonts/FatFrank-Regular.woff2) format("woff2")`, {
@@ -34,11 +34,13 @@ $("#count-total").textContent = String(enquetes.length);
 
 // ---------- Options des filtres ----------
 const years = uniqueSorted(enquetes.map((e) => e.annee));
-const option = (v: string, label = v) => new Option(label, v);
-els.espece.append(...uniqueSorted(enquetes.flatMap((e) => e.especes)).map((v) => option(v)));
-els.marque.append(...uniqueSorted(enquetes.flatMap((e) => e.marques)).map((v) => option(v)));
-els.from.append(...years.map((v) => option(v)));
-els.to.append(...years.map((v) => option(v)));
+const option = (v: string) => new Option(v, v);
+// defaultSelected : la réinitialisation native du formulaire remet la période complète.
+const yearOption = (v: string, isDefault: boolean) => new Option(v, v, isDefault, isDefault);
+els.espece.append(...uniqueSorted(enquetes.flatMap((e) => e.especes)).map(option));
+els.marque.append(...uniqueSorted(enquetes.flatMap((e) => e.marques)).map(option));
+els.from.append(...years.map((v, i) => yearOption(v, i === 0)));
+els.to.append(...years.map((v, i) => yearOption(v, i === years.length - 1)));
 
 const typeCounts = new Map<string, number>();
 for (const e of enquetes) if (e.type) typeCounts.set(e.type, (typeCounts.get(e.type) ?? 0) + 1);
@@ -46,15 +48,9 @@ els.types.innerHTML = [...typeCounts]
   .sort((a, b) => b[1] - a[1])
   .map(
     ([t, n]) =>
-      `<label class="chip"><input type="checkbox" name="type" value="${t}" /><span>${t} <small>${n}</small></span></label>`,
+      `<label class="chip"><input type="checkbox" name="type" value="${esc(t)}" /><span>${esc(t)} <small>${n}</small></span></label>`,
   )
   .join("");
-
-function setDefaultYears() {
-  els.from.value = years[0];
-  els.to.value = years[years.length - 1];
-}
-setDefaultYears();
 
 // ---------- Filtrage ----------
 const norm = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -67,17 +63,20 @@ const haystack = new Map(
 
 function filtered(): Enquete[] {
   const q = norm(els.search.value.trim());
-  const types = [...els.types.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
+  const words = q ? q.split(/\s+/) : [];
+  const types = new Set([...els.types.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value));
+  const espece = els.espece.value;
+  const marque = els.marque.value;
   const from = Number(els.from.value);
   const to = Number(els.to.value);
   const [lo, hi] = from <= to ? [from, to] : [to, from];
   return enquetes.filter((e) => {
     const y = Number(e.annee);
     return (
-      (!q || q.split(/\s+/).every((w) => haystack.get(e.numero)!.includes(w))) &&
-      (!types.length || (e.type !== null && types.includes(e.type))) &&
-      (!els.espece.value || e.especes.includes(els.espece.value)) &&
-      (!els.marque.value || e.marques.includes(els.marque.value)) &&
+      words.every((w) => haystack.get(e.numero)!.includes(w)) &&
+      (!types.size || (e.type !== null && types.has(e.type))) &&
+      (!espece || e.especes.includes(espece)) &&
+      (!marque || e.marques.includes(marque)) &&
       (!e.annee || (y >= lo && y <= hi))
     );
   });
@@ -85,6 +84,12 @@ function filtered(): Enquete[] {
 
 // ---------- Liste ----------
 let selected: number | null = null;
+let current: Enquete[] = enquetes;
+
+function markCurrent() {
+  els.list.querySelectorAll("[aria-current]").forEach((n) => n.removeAttribute("aria-current"));
+  if (selected !== null) els.list.querySelector(`[data-num="${selected}"]`)?.setAttribute("aria-current", "true");
+}
 
 function renderList(list: Enquete[]) {
   els.count.textContent =
@@ -96,11 +101,11 @@ function renderList(list: Enquete[]) {
       <li>
         <button type="button" class="card" data-num="${e.numero}" ${e.numero === selected ? 'aria-current="true"' : ""}>
           <span class="card__top">
-            ${e.type ? `<span class="badge badge--sm">${e.type}</span>` : ""}
+            ${e.type ? `<span class="badge badge--sm">${esc(e.type)}</span>` : ""}
             <span class="card__date">${formatDate(e)}</span>
           </span>
-          <span class="card__title">${cleanTitle(e).replace(/</g, "&lt;")}</span>
-          <span class="card__place${e.precision === "aucune" ? " card__place--none" : ""}">${placeLabel(e).replace(/</g, "&lt;")}</span>
+          <span class="card__title">${esc(cleanTitle(e))}</span>
+          <span class="card__place${e.precision === "aucune" ? " card__place--none" : ""}">${esc(placeLabel(e))}</span>
         </button>
       </li>`,
         )
@@ -123,14 +128,15 @@ function open(numero: number, { fly = true, focus = true } = {}) {
   els.detail.scrollTop = 0;
   requestAnimationFrame(() => els.detail.classList.add("is-open"));
   wireVideo(els.detail);
-  els.list.querySelectorAll("[aria-current]").forEach((n) => n.removeAttribute("aria-current"));
-  els.list.querySelector(`[data-num="${numero}"]`)?.setAttribute("aria-current", "true");
-  if (history.replaceState) history.replaceState(null, "", `#enquete-${numero}`);
-  map?.setPadding(
-    desktop.matches ? { right: els.detail.offsetWidth + 12 } : { bottom: els.detail.offsetHeight },
-  );
-  map?.select(numero, fly ? e.coords : undefined);
+  markCurrent();
+  history.replaceState(null, "", `#enquete-${numero}`);
+  showOnMap(e, fly);
   if (focus) els.detail.querySelector<HTMLElement>("[data-close]")?.focus();
+}
+
+function showOnMap(e: Enquete, fly: boolean) {
+  map?.setPadding(desktop.matches ? { right: els.detail.offsetWidth + 12 } : { bottom: els.detail.offsetHeight });
+  map?.select(e.numero, fly ? e.coords : undefined);
 }
 
 function close() {
@@ -143,7 +149,7 @@ function close() {
       els.detail.innerHTML = "";
     }
   }, 250);
-  els.list.querySelectorAll("[aria-current]").forEach((n) => n.removeAttribute("aria-current"));
+  markCurrent();
   history.replaceState(null, "", location.pathname + location.search);
   map?.setPadding({});
   map?.select(null);
@@ -173,17 +179,13 @@ els.toggle.addEventListener("click", () => setPanel(!els.panel.classList.contain
 
 // ---------- Mise à jour ----------
 function update() {
-  const list = filtered();
-  renderList(list);
-  map?.setData(toPointCollection(list));
+  current = filtered();
+  renderList(current);
+  map?.setData(toPointCollection(current));
 }
 els.form.addEventListener("input", update);
-els.form.addEventListener("reset", () =>
-  setTimeout(() => {
-    setDefaultYears();
-    update();
-  }),
-);
+// Les champs ne sont remis à zéro qu'après l'événement reset.
+els.form.addEventListener("reset", () => setTimeout(update));
 els.form.addEventListener("submit", (ev) => ev.preventDefault());
 
 update();
@@ -196,11 +198,13 @@ function openFromHash() {
 openFromHash();
 window.addEventListener("hashchange", openFromHash);
 
-createMap($("#map"), (n) => open(n, { fly: false, focus: false }))
+// Import dynamique : MapLibre (le gros du bundle) ne retarde pas l'affichage de la liste.
+import("./map")
+  .then(({ createMap }) => createMap($("#map"), (n) => open(n, { fly: false, focus: false })))
   .then((m) => {
     map = m;
-    update();
-    if (selected !== null) open(selected, { focus: false });
+    m.setData(toPointCollection(current));
+    if (selected !== null) showOnMap(byNumero.get(selected)!, true);
   })
   .catch((err) => {
     console.error(err);

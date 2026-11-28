@@ -45,22 +45,11 @@ function coordsOf(g: Geometry | null): [number, number][] {
   return [];
 }
 
-/** Notion contient des valeurs de remplissage (« – », « - ») : on les traite comme vides. */
-function blankToNull<T extends object>(o: T): T {
-  const out = { ...o } as Record<string, unknown>;
-  for (const [k, v] of Object.entries(out)) if (typeof v === "string" && /^[\s\-–—]*$/.test(v)) out[k] = null;
-  return out as T;
-}
-
 export const enquetes: Enquete[] = collection.features
-  .map((f) => ({ ...blankToNull(f.properties), coords: coordsOf(f.geometry) }))
+  .map((f) => ({ ...f.properties, coords: coordsOf(f.geometry) }))
   .sort((a, b) => (b.date_sortie ?? b.annee ?? "").localeCompare(a.date_sortie ?? a.annee ?? "") || b.numero - a.numero);
 
 export const byNumero = new Map(enquetes.map((e) => [e.numero, e]));
-
-export function isPrecise(e: Enquete): boolean {
-  return e.precision === "commune";
-}
 
 /** Un point par site : supercluster ne gère pas les MultiPoint. */
 export function toPointCollection(list: Enquete[]): FeatureCollection<Point> {
@@ -70,7 +59,7 @@ export function toPointCollection(list: Enquete[]): FeatureCollection<Point> {
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: c },
-        properties: { numero: e.numero, nom: e.nom, type: e.type ?? "", precise: isPrecise(e) },
+        properties: { numero: e.numero, nom: e.nom, precise: e.precision === "commune" },
       });
     }
   }
@@ -88,20 +77,19 @@ export function formatDate(e: Enquete): string {
   return e.annee ?? "Date inconnue";
 }
 
+/** Les noms de sites arrivent prêts à afficher depuis scripts/geocode.py. */
 export function placeLabel(e: Enquete): string {
   if (e.precision === "aucune") return "Localisation non précisée";
-  const names = e.sites.map((s) => s.nom.replace(/ \(centre dépt\.\)$/, ""));
+  const names = e.sites.map((s) => s.nom).join(", ");
   if (e.precision === "commune" || e.precision === "mixte") {
-    const dept = e.departement ? ` · ${e.departement.split(" – ")[1] ?? e.departement}` : "";
-    return names.join(", ") + dept;
+    return e.departement ? `${names} · ${e.departement.split(" – ")[1] ?? e.departement}` : names;
   }
-  if (e.precision === "departement") return names.map((n) => n.replace(/^Département /, "Dépt. ")).join(", ");
-  return e.regions.join(", ") || names.map((n) => REGION_NAMES[n.replace(/^Région /, "")] ?? n).join(", ");
+  if (e.precision === "departement") return names;
+  return e.regions.join(", ") || names;
 }
 
-const REGION_NAMES: Record<string, string> = {
-  "52": "Pays de la Loire", "53": "Bretagne", "75": "Nouvelle-Aquitaine",
-};
+export const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Titre sans le préfixe « 123 - ». */
 export function cleanTitle(e: Enquete): string {

@@ -39,7 +39,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           }
@@ -582,7 +582,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           }
@@ -626,7 +626,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           }
@@ -700,7 +700,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           }
@@ -1291,12 +1291,12 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           },
           {
-            "nom": "Région 75",
+            "nom": "Nouvelle-Aquitaine",
             "insee": null,
             "source": "centroïde région"
           }
@@ -1384,7 +1384,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 53",
+            "nom": "Bretagne",
             "insee": null,
             "source": "centroïde région"
           }
@@ -1437,12 +1437,12 @@
         "precision": "departement",
         "sites": [
           {
-            "nom": "Département 71",
+            "nom": "Dépt. 71",
             "insee": null,
             "source": "centroïde département"
           },
           {
-            "nom": "Département 01",
+            "nom": "Dépt. 01",
             "insee": null,
             "source": "centroïde département"
           }
@@ -1911,7 +1911,7 @@
         "precision": "region",
         "sites": [
           {
-            "nom": "Région 52",
+            "nom": "Pays de la Loire",
             "insee": null,
             "source": "centroïde région"
           }
@@ -2101,12 +2101,12 @@
         "precision": "departement",
         "sites": [
           {
-            "nom": "Département 34",
+            "nom": "Dépt. 34",
             "insee": null,
             "source": "centroïde département"
           },
           {
-            "nom": "Département 06",
+            "nom": "Dépt. 06",
             "insee": null,
             "source": "centroïde département"
           }
@@ -3258,12 +3258,12 @@
         "precision": "departement",
         "sites": [
           {
-            "nom": "Département 10",
+            "nom": "Dépt. 10",
             "insee": null,
             "source": "centroïde département"
           },
           {
-            "nom": "Département 89",
+            "nom": "Dépt. 89",
             "insee": null,
             "source": "centroïde département"
           }
@@ -4458,12 +4458,12 @@
         "precision": "departement",
         "sites": [
           {
-            "nom": "Département 22",
+            "nom": "Dépt. 22",
             "insee": null,
             "source": "centroïde département"
           },
           {
-            "nom": "Département 85",
+            "nom": "Dépt. 85",
             "insee": null,
             "source": "centroïde département"
           }
@@ -6897,12 +6897,12 @@
         "precision": "departement",
         "sites": [
           {
-            "nom": "Département 72",
+            "nom": "Dépt. 72",
             "insee": null,
             "source": "centroïde département"
           },
           {
-            "nom": "Département 29",
+            "nom": "Dépt. 29",
             "insee": null,
             "source": "centroïde département"
           }
@@ -7402,7 +7402,7 @@
         ],
         "departement": "49 – Maine-et-Loire",
         "description": "22 janvier 2026 — Beaupréau-en-Mauges (Maine-et-Loire).",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "https://www.youtube.com/watch?v=IDMVjefrOsw",
         "video_vimeo": null,
         "communique": "https://www.l214.com/communications/20260122-enquete-lapins-carrefour/",
@@ -7448,7 +7448,7 @@
         ],
         "departement": "85 – Vendée",
         "description": "19 février 2026 — Grosbreuil (Vendée).",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "http://youtube.com/watch?v=G2ifSCmTzb0&feature=youtu.be",
         "video_vimeo": "https://vimeo.com/1164272911/c1fc730f02?share=copy&fl=sv&fe=ci",
         "communique": "https://www.l214.com/communications/2026-02-19-enquete-cailles-carrefour/",
@@ -7493,7 +7493,7 @@
         ],
         "departement": "972 – Martinique",
         "description": "26 mars 2026 — Abattoir du Lamentin (Martinique). Images tournées entre janvier et février 2026.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "https://www.youtube.com/watch?v=HCftbZOgVl4",
         "video_vimeo": "https://vimeo.com/1172956020/87b4177517",
         "communique": "https://www.l214.com/communications/2026-03-26-enquete-abattoir-martinique/",
@@ -7539,7 +7539,7 @@
         ],
         "departement": "56 – Morbihan",
         "description": "23 avril 2026 — Maternité collective de Kerfornan, à Kergrist (Morbihan), liée à la coopérative Eureden. Cochons castrés à vif, mutilés, laissés pour morts.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": null,
         "video_vimeo": null,
         "communique": "https://www.l214.com/communications/2026-04-23-cochons-morbihan-eureden/",
@@ -7585,7 +7585,7 @@
         ],
         "departement": "29 – Finistère",
         "description": "5 mai 2026 — Élevage à Lannilis (Finistère), coopérative Evel'Up. Élevage délabré et non conforme : fermeture annoncée par la préfecture du Finistère le 6 mai, enquête judiciaire ouverte.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "https://youtu.be/ZGXFlNs4vEM",
         "video_vimeo": "https://vimeo.com/1189047265/0f995d2508?share=copy&fl=sv&fe=ci",
         "communique": "https://www.l214.com/communications/2026-05-05-cochons-finistere-evel-up/",
@@ -7632,7 +7632,7 @@
         ],
         "departement": "49 – Maine-et-Loire",
         "description": "20 mai 2026 — EARL du Bas Boulay à Sèvremoine (Maine-et-Loire), groupement Val'iance, filiale volailles de la coopérative Terrena. Dindes élevées et ramassées dans des conditions extrêmes pour Carrefour.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": null,
         "video_vimeo": "https://vimeo.com/1191935846/ae6f07a007?share=copy&fl=sv&fe=ci",
         "communique": "https://www.l214.com/communications/2026-05-20-enquete-dindes-carrefour/",
@@ -7676,7 +7676,7 @@
         ],
         "departement": "35 – Ille-et-Vilaine",
         "description": "16 juillet 2026 — Élevage laitier à la dérive à Princé (Ille-et-Vilaine). Plainte pour abandon d'animaux et mauvais traitements, recours contre l'État pour manquement à sa mission de contrôle vétérinaire.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "https://youtu.be/ieB03TlGAxE",
         "video_vimeo": "https://vimeo.com/1210527344/1c71ff630c?share=copy&fl=sv&fe=ci",
         "communique": "https://www.l214.com/communications/2026-07-16-enquete-elevage-laitier-prince/",
@@ -7720,7 +7720,7 @@
         ],
         "departement": "85 – Vendée",
         "description": "21 juillet 2026 — Centre d'enfouissement de Petosse (Vendée) : des milliers de poules pondeuses enterrées après la canicule. Communication autour du vote du projet de loi d'urgence agricole et de la demande de réduction de moitié du nombre d'animaux tués d'ici 2030. Pas de page enquête dédiée ; maigres retombées.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": "https://www.youtube.com/watch?v=Bx-__FvU1EE",
         "video_vimeo": null,
         "communique": "https://www.l214.com/communications/2026-07-21-charnier-canicule-pjl-urgence-agricole/",
@@ -7766,7 +7766,7 @@
         ],
         "departement": "29 – Finistère",
         "description": "23 juillet 2026 — Élevage de cochons à Saint-Méen (Finistère), marque Jean Floc'h. Signalement aux services vétérinaires de la préfecture. Pas de communiqué de presse. Suites : l'État a inspecté l'élevage et affirme que la ferme est globalement « bien tenue ».",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": null,
         "video_vimeo": null,
         "communique": null,
@@ -7818,7 +7818,7 @@
         ],
         "departement": "22 – Côtes-d'Armor",
         "description": "10 août 2026 — Hénon et Saint-Carreuc (Côtes-d'Armor) : plus de 300 cadavres de cochons découverts dans un élevage Eureden. Suites : arrêté préfectoral de suspension de l'activité de reproduction, animaux morts pris en charge par l'équarrissage.",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": null,
         "video_vimeo": null,
         "communique": "https://www.l214.com/communications/2026-08-10-elevage-cochon-eureden-charnier/",
@@ -7872,7 +7872,7 @@
         ],
         "departement": "66 – Pyrénées-Orientales",
         "description": "27 août 2026 — Abattoir de Perpignan (Pyrénées-Orientales), géré par La Catalane d'Abattage : cochons frappés, animaux découpés vivants. Plainte de 70 pages et 5 h 30 de vidéos d'infractions. Suites : mise à pied conservatoire des salariés mis en cause (26/08), suspension de l'agrément d'abattage rituel sans étourdissement (28/08), deux arrêtés préfectoraux sur la chaîne porcine (29/08 puis 01/09), inspection complète de la DDPP (31/08).",
-        "collaboration": "–",
+        "collaboration": null,
         "video_youtube": null,
         "video_vimeo": null,
         "communique": "https://www.l214.com/communications/2026-08-27-abattoir-perpignan/",

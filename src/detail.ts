@@ -1,7 +1,4 @@
-import { cleanTitle, formatDate, placeLabel, type Enquete } from "./data";
-
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+import { cleanTitle, esc, formatDate, placeLabel, type Enquete } from "./data";
 
 const safeUrl = (u: string | null): string | null => {
   if (!u) return null;

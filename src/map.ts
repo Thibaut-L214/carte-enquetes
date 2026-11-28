@@ -75,7 +75,6 @@ export interface MapApi {
   setData(fc: FeatureCollection<Point>): void;
   select(numero: number | null, coords?: [number, number][]): void;
   setPadding(p: { right?: number; bottom?: number }): void;
-  resize(): void;
 }
 
 export async function createMap(container: HTMLElement, onSelect: (numero: number) => void): Promise<MapApi> {
@@ -95,7 +94,7 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
 
-  await new Promise<void>((resolve) => map.once("load", () => resolve()));
+  await map.once("load");
 
   map.addSource("enquetes", {
     type: "geojson",
@@ -171,16 +170,18 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
 
   const tooltip = new Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tip" });
 
-  for (const layer of ["points", "approx-halo", "clusters"]) {
-    map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-    map.on("mouseleave", layer, () => {
-      map.getCanvas().style.cursor = "";
-      tooltip.remove();
-    });
-  }
+  const hoverable = ["points", "approx-halo", "clusters"];
+  let hovered: unknown = null;
+  map.on("mouseenter", hoverable, () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", hoverable, () => {
+    map.getCanvas().style.cursor = "";
+    tooltip.remove();
+    hovered = null;
+  });
   map.on("mousemove", "points", (e) => {
     const f = e.features?.[0];
-    if (!f) return;
+    if (!f || f.properties.numero === hovered) return;
+    hovered = f.properties.numero;
     tooltip.setLngLat((f.geometry as Point).coordinates as LngLatLike).setText(String(f.properties.nom)).addTo(map);
   });
 
@@ -191,12 +192,13 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
     const zoom = await src.getClusterExpansionZoom(f.properties.cluster_id as number);
     map.easeTo({ center: (f.geometry as Point).coordinates as LngLatLike, zoom });
   });
-  map.on("click", (e) => {
-    const f = map.queryRenderedFeatures(e.point, { layers: ["points", "approx-halo"] })[0];
+  map.on("click", ["points", "approx-halo"], (e) => {
+    const f = e.features?.[0];
     if (f) onSelect(Number(f.properties.numero));
   });
 
-  let pad = { top: 0, left: 0, right: 0, bottom: 0 };
+  // Place occupée par la fiche ; flyTo/fitBounds la reprennent dans leur propre padding.
+  let pad = { right: 0, bottom: 0 };
 
   return {
     setData(fc) {
@@ -207,7 +209,7 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
       if (!coords?.length) return;
       // Le padding accompagne le mouvement : un easeTo séparé serait annulé par flyTo/fitBounds.
       if (coords.length === 1) {
-        map.flyTo({ center: coords[0], zoom: Math.max(map.getZoom(), 8), speed: 1.4, padding: pad });
+        map.flyTo({ center: coords[0], zoom: Math.max(map.getZoom(), 8), speed: 1.4, padding: { top: 0, left: 0, ...pad } });
       } else {
         const b = coords.reduce((acc, c) => acc.extend(c), new LngLatBounds(coords[0], coords[0]));
         map.fitBounds(b, {
@@ -217,11 +219,8 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
       }
     },
     setPadding({ right = 0, bottom = 0 }) {
-      pad = { top: 0, left: 0, right, bottom };
-      map.easeTo({ padding: pad, duration: 300 });
-    },
-    resize() {
-      map.resize();
+      pad = { right, bottom };
+      map.easeTo({ padding: { top: 0, left: 0, ...pad }, duration: 300 });
     },
   };
 }
