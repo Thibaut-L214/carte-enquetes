@@ -196,6 +196,8 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
     if (f) onSelect(Number(f.properties.numero));
   });
 
+  let pad = { top: 0, left: 0, right: 0, bottom: 0 };
+
   return {
     setData(fc) {
       (map.getSource("enquetes") as GeoJSONSource).setData(fc);
@@ -203,15 +205,20 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
     select(numero, coords) {
       map.setFilter("selected", ["==", ["get", "numero"], numero ?? -1]);
       if (!coords?.length) return;
+      // Le padding accompagne le mouvement : un easeTo séparé serait annulé par flyTo/fitBounds.
       if (coords.length === 1) {
-        map.flyTo({ center: coords[0], zoom: Math.max(map.getZoom(), 8), speed: 1.4 });
+        map.flyTo({ center: coords[0], zoom: Math.max(map.getZoom(), 8), speed: 1.4, padding: pad });
       } else {
         const b = coords.reduce((acc, c) => acc.extend(c), new LngLatBounds(coords[0], coords[0]));
-        map.fitBounds(b, { padding: 80, maxZoom: 9 });
+        map.fitBounds(b, {
+          padding: { top: 60, left: 60, right: 60 + pad.right, bottom: 60 + pad.bottom },
+          maxZoom: 9,
+        });
       }
     },
     setPadding({ right = 0, bottom = 0 }) {
-      map.easeTo({ padding: { top: 0, left: 0, right, bottom }, duration: 300 });
+      pad = { top: 0, left: 0, right, bottom };
+      map.easeTo({ padding: pad, duration: 300 });
     },
     resize() {
       map.resize();

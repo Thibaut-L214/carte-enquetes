@@ -127,7 +127,7 @@ function open(numero: number, { fly = true, focus = true } = {}) {
   els.list.querySelector(`[data-num="${numero}"]`)?.setAttribute("aria-current", "true");
   if (history.replaceState) history.replaceState(null, "", `#enquete-${numero}`);
   map?.setPadding(
-    desktop.matches ? { right: els.detail.offsetWidth + 12 } : { bottom: Math.round(els.detail.offsetHeight * 0.9) },
+    desktop.matches ? { right: els.detail.offsetWidth + 12 } : { bottom: els.detail.offsetHeight },
   );
   map?.select(numero, fly ? e.coords : undefined);
   if (focus) els.detail.querySelector<HTMLElement>("[data-close]")?.focus();
@@ -167,7 +167,7 @@ els.list.addEventListener("click", (ev) => {
 function setPanel(openPanel: boolean) {
   els.panel.classList.toggle("is-open", openPanel);
   els.toggle.setAttribute("aria-expanded", String(openPanel));
-  els.toggle.textContent = openPanel ? "Voir la carte" : "Filtres & liste";
+  els.toggle.textContent = openPanel ? "Carte" : "Liste";
 }
 els.toggle.addEventListener("click", () => setPanel(!els.panel.classList.contains("is-open")));
 
@@ -189,8 +189,12 @@ els.form.addEventListener("submit", (ev) => ev.preventDefault());
 update();
 
 // Lien direct #enquete-123 : la fiche s'ouvre sans attendre la carte.
-const fromHash = location.hash.match(/^#enquete-(\d+)$/);
-if (fromHash) open(Number(fromHash[1]), { focus: false });
+function openFromHash() {
+  const m = location.hash.match(/^#enquete-(\d+)$/);
+  if (m && Number(m[1]) !== selected) open(Number(m[1]), { focus: false });
+}
+openFromHash();
+window.addEventListener("hashchange", openFromHash);
 
 createMap($("#map"), (n) => open(n, { fly: false, focus: false }))
   .then((m) => {
