@@ -1,0 +1,4 @@
+data/geocache.json
+data/private/
+node_modules/
+dist/
