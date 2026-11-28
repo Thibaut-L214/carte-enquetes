@@ -1,53 +1,19 @@
 import raw from "../data/enquetes.geojson?raw";
-import type { Feature, FeatureCollection, Geometry, Point } from "geojson";
+import type { Feature, FeatureCollection, Point } from "geojson";
+import { parseEnquetes, type Enquete } from "./schema";
 
-export type Precision = "commune" | "departement" | "region" | "mixte" | "aucune";
+export type { Enquete, Precision, Site } from "./schema";
 
-export interface Site {
-  nom: string;
-  insee: string | null;
-  source: string;
-}
-
-export interface Enquete {
+/** Propriétés des points envoyés à la carte (une entrée par site). */
+export interface PointProps {
   numero: number;
   nom: string;
-  type: string | null;
-  annee: string | null;
-  date_sortie: string | null;
-  especes: string[];
-  marques: string[];
-  labels: string[];
-  regions: string[];
-  departement: string | null;
-  description: string | null;
-  collaboration: string | null;
-  video_youtube: string | null;
-  video_vimeo: string | null;
-  communique: string | null;
-  petition: string | null;
-  revue_presse: string | null;
-  site_enquete: string | null;
-  galerie_photos: string | null;
-  precision: Precision;
-  sites: Site[];
-  coords: [number, number][];
+  precise: boolean;
 }
 
-type RawProps = Omit<Enquete, "coords">;
-
-const collection = JSON.parse(raw) as FeatureCollection<Geometry | null, RawProps>;
-
-function coordsOf(g: Geometry | null): [number, number][] {
-  if (!g) return [];
-  if (g.type === "Point") return [g.coordinates as [number, number]];
-  if (g.type === "MultiPoint") return g.coordinates as [number, number][];
-  return [];
-}
-
-export const enquetes: Enquete[] = collection.features
-  .map((f) => ({ ...f.properties, coords: coordsOf(f.geometry) }))
-  .sort((a, b) => (b.date_sortie ?? b.annee ?? "").localeCompare(a.date_sortie ?? a.annee ?? "") || b.numero - a.numero);
+export const enquetes: Enquete[] = parseEnquetes(JSON.parse(raw)).sort(
+  (a, b) => (b.date_sortie ?? b.annee ?? "").localeCompare(a.date_sortie ?? a.annee ?? "") || b.numero - a.numero,
+);
 
 export const byNumero = new Map(enquetes.map((e) => [e.numero, e]));
 
@@ -57,8 +23,8 @@ export function isApproximate(e: Enquete): boolean {
 }
 
 /** Un point par site : supercluster ne gère pas les MultiPoint. Les coordonnées suivent l'ordre des sites. */
-export function toPointCollection(list: Enquete[]): FeatureCollection<Point> {
-  const features: Feature<Point>[] = [];
+export function toPointCollection(list: Enquete[]): FeatureCollection<Point, PointProps> {
+  const features: Feature<Point, PointProps>[] = [];
   for (const e of list) {
     e.coords.forEach((c, i) => {
       features.push({

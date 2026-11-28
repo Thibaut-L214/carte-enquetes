@@ -5,12 +5,18 @@ import {
   Popup,
   type GeoJSONSource,
   type LngLatLike,
+  type MapGeoJSONFeature,
   setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, Point } from "geojson";
+import type { PointProps } from "./data";
+
+/** MapLibre type les propriétés des features rendues en `any` : on les relit ici, une seule fois. */
+const pointOf = (f: MapGeoJSONFeature) => ({ ...(f.properties as PointProps), coords: (f.geometry as Point).coordinates as LngLatLike });
+const clusterOf = (f: MapGeoJSONFeature) => ({ id: f.properties.cluster_id as number, coords: (f.geometry as Point).coordinates as LngLatLike });
 
 // Le pré-bundling de Vite casse la résolution relative du worker.
 setWorkerUrl(workerUrl);
@@ -72,9 +78,9 @@ function brandStyle(style: StyleSpecification): StyleSpecification {
 }
 
 export interface MapApi {
-  setData(fc: FeatureCollection<Point>): void;
+  setData(fc: FeatureCollection<Point, PointProps>): void;
   /** Sites de l'enquête sélectionnée (null pour désélectionner) ; fly recentre la carte dessus. */
-  select(sites: FeatureCollection<Point> | null, fly: boolean): void;
+  select(sites: FeatureCollection<Point, PointProps> | null, fly: boolean): void;
   setPadding(p: { right?: number; bottom?: number }): void;
 }
 
@@ -187,7 +193,7 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
   const tooltip = new Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tip" });
 
   const hoverable = ["points", "approx-halo", "clusters", "selected"];
-  let hovered: unknown = null;
+  let hovered: number | null = null;
   map.on("mouseenter", hoverable, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", hoverable, () => {
     map.getCanvas().style.cursor = "";
@@ -196,21 +202,23 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
   });
   map.on("mousemove", ["points", "selected"], (e) => {
     const f = e.features?.[0];
-    if (!f || f.properties.numero === hovered) return;
-    hovered = f.properties.numero;
-    tooltip.setLngLat((f.geometry as Point).coordinates as LngLatLike).setText(String(f.properties.nom)).addTo(map);
+    if (!f) return;
+    const p = pointOf(f);
+    if (p.numero === hovered) return;
+    hovered = p.numero;
+    tooltip.setLngLat(p.coords).setText(p.nom).addTo(map);
   });
 
   map.on("click", "clusters", async (e) => {
     const f = e.features?.[0];
     if (!f) return;
-    const src = map.getSource("enquetes") as GeoJSONSource;
-    const zoom = await src.getClusterExpansionZoom(f.properties.cluster_id as number);
-    map.easeTo({ center: (f.geometry as Point).coordinates as LngLatLike, zoom });
+    const c = clusterOf(f);
+    const zoom = await (map.getSource("enquetes") as GeoJSONSource).getClusterExpansionZoom(c.id);
+    map.easeTo({ center: c.coords, zoom });
   });
   map.on("click", ["points", "approx-halo"], (e) => {
     const f = e.features?.[0];
-    if (f) onSelect(Number(f.properties.numero));
+    if (f) onSelect(pointOf(f).numero);
   });
 
   // Place occupée par la fiche ; flyTo/fitBounds la reprennent dans leur propre padding.
