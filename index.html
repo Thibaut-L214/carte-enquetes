@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Carte des enquêtes L214</title>
+    <meta name="description" content="Toutes les enquêtes de L214 depuis 2001, sur une carte interactive : élevages, abattoirs, transports, couvoirs…" />
+    <meta name="theme-color" content="#FF6028" />
+    <link rel="icon" href="/logo-l214.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#liste">Aller à la liste des enquêtes</a>
+
+    <header class="topbar">
+      <a class="brand" href="https://www.l214.com/" aria-label="Site de L214">
+        <img src="/logo-l214.svg" alt="L214" width="98" height="40" />
+      </a>
+      <div class="topbar__title">
+        <h1>Les enquêtes</h1>
+        <p class="topbar__sub"><span id="count-total">—</span> enquêtes depuis 2001</p>
+      </div>
+      <button class="btn btn--ghost topbar__toggle" id="toggle-panel" aria-controls="panel" aria-expanded="false">
+        Filtres &amp; liste
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="panel" id="panel" aria-label="Filtres et liste des enquêtes">
+        <form class="filters" id="filters" role="search" aria-label="Filtrer les enquêtes">
+          <div class="field">
+            <label for="f-search">Rechercher</label>
+            <input type="search" id="f-search" placeholder="Marque, commune, espèce…" autocomplete="off" />
+          </div>
+
+          <fieldset class="field">
+            <legend>Type d'enquête</legend>
+            <div class="chips" id="f-types"></div>
+          </fieldset>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="f-espece">Espèce</label>
+              <select id="f-espece"><option value="">Toutes</option></select>
+            </div>
+            <div class="field">
+              <label for="f-marque">Marque / enseigne</label>
+              <select id="f-marque"><option value="">Toutes</option></select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="f-from">De</label>
+              <select id="f-from"></select>
+            </div>
+            <div class="field">
+              <label for="f-to">À</label>
+              <select id="f-to"></select>
+            </div>
+          </div>
+
+          <div class="filters__footer">
+            <p class="filters__count" id="count" aria-live="polite"></p>
+            <button type="reset" class="btn btn--link">Réinitialiser</button>
+          </div>
+        </form>
+
+        <ol class="list" id="liste" tabindex="-1" aria-label="Enquêtes correspondantes"></ol>
+      </section>
+
+      <div class="map-wrap">
+        <div id="map" role="region" aria-label="Carte des enquêtes"></div>
+        <div class="legend" aria-hidden="true">
+          <span><i class="dot dot--precise"></i>Commune</span>
+          <span><i class="dot dot--approx"></i>Département ou région</span>
+        </div>
+      </div>
+
+      <aside class="detail" id="detail" role="dialog" aria-modal="false" aria-labelledby="detail-title" hidden></aside>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
