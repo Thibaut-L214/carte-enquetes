@@ -73,7 +73,8 @@ function brandStyle(style: StyleSpecification): StyleSpecification {
 
 export interface MapApi {
   setData(fc: FeatureCollection<Point>): void;
-  select(numero: number | null, coords?: [number, number][]): void;
+  /** Sites de l'enquête sélectionnée (null pour désélectionner) ; fly recentre la carte dessus. */
+  select(sites: FeatureCollection<Point> | null, fly: boolean): void;
   setPadding(p: { right?: number; bottom?: number }): void;
 }
 
@@ -155,11 +156,26 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
       "circle-stroke-width": 2,
     },
   });
+  // Source à part, sans regroupement : la sélection reste visible même quand son point est dans un cluster.
+  map.addSource("selection", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({
+    id: "selected-halo",
+    type: "circle",
+    source: "selection",
+    filter: ["!", ["get", "precise"]],
+    paint: {
+      "circle-color": C.orange,
+      "circle-opacity": 0.22,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 16, 9, 36],
+      "circle-stroke-color": C.ink,
+      "circle-stroke-opacity": 0.6,
+      "circle-stroke-width": 1.5,
+    },
+  });
   map.addLayer({
     id: "selected",
     type: "circle",
-    source: "enquetes",
-    filter: ["==", ["get", "numero"], -1],
+    source: "selection",
     paint: {
       "circle-color": C.orange,
       "circle-radius": 11,
@@ -170,7 +186,7 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
 
   const tooltip = new Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "tip" });
 
-  const hoverable = ["points", "approx-halo", "clusters"];
+  const hoverable = ["points", "approx-halo", "clusters", "selected"];
   let hovered: unknown = null;
   map.on("mouseenter", hoverable, () => (map.getCanvas().style.cursor = "pointer"));
   map.on("mouseleave", hoverable, () => {
@@ -178,7 +194,7 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
     tooltip.remove();
     hovered = null;
   });
-  map.on("mousemove", "points", (e) => {
+  map.on("mousemove", ["points", "selected"], (e) => {
     const f = e.features?.[0];
     if (!f || f.properties.numero === hovered) return;
     hovered = f.properties.numero;
@@ -204,9 +220,10 @@ export async function createMap(container: HTMLElement, onSelect: (numero: numbe
     setData(fc) {
       (map.getSource("enquetes") as GeoJSONSource).setData(fc);
     },
-    select(numero, coords) {
-      map.setFilter("selected", ["==", ["get", "numero"], numero ?? -1]);
-      if (!coords?.length) return;
+    select(sites, fly) {
+      (map.getSource("selection") as GeoJSONSource).setData(sites ?? { type: "FeatureCollection", features: [] });
+      const coords = (sites?.features ?? []).map((f) => f.geometry.coordinates as [number, number]);
+      if (!fly || !coords.length) return;
       // Le padding accompagne le mouvement : un easeTo séparé serait annulé par flyTo/fitBounds.
       if (coords.length === 1) {
         map.flyTo({ center: coords[0], zoom: Math.max(map.getZoom(), 8), speed: 1.4, padding: { top: 0, left: 0, ...pad } });

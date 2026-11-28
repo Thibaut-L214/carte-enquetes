@@ -136,7 +136,7 @@ function open(numero: number, { fly = true, focus = true } = {}) {
 
 function showOnMap(e: Enquete, fly: boolean) {
   map?.setPadding(desktop.matches ? { right: els.detail.offsetWidth + 12 } : { bottom: els.detail.offsetHeight });
-  map?.select(e.numero, fly ? e.coords : undefined);
+  map?.select(toPointCollection([e]), fly);
 }
 
 function close() {
@@ -152,7 +152,7 @@ function close() {
   markCurrent();
   history.replaceState(null, "", location.pathname + location.search);
   map?.setPadding({});
-  map?.select(null);
+  map?.select(null, false);
   lastFocus?.focus?.();
 }
 
