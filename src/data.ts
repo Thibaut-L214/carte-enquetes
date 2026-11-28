@@ -51,17 +51,22 @@ export const enquetes: Enquete[] = collection.features
 
 export const byNumero = new Map(enquetes.map((e) => [e.numero, e]));
 
-/** Un point par site : supercluster ne gère pas les MultiPoint. */
+/** Un site est précis s'il est une commune ; sinon c'est un centroïde de département ou de région. */
+export function isApproximate(e: Enquete): boolean {
+  return e.sites.some((s) => !s.insee);
+}
+
+/** Un point par site : supercluster ne gère pas les MultiPoint. Les coordonnées suivent l'ordre des sites. */
 export function toPointCollection(list: Enquete[]): FeatureCollection<Point> {
   const features: Feature<Point>[] = [];
   for (const e of list) {
-    for (const c of e.coords) {
+    e.coords.forEach((c, i) => {
       features.push({
         type: "Feature",
         geometry: { type: "Point", coordinates: c },
-        properties: { numero: e.numero, nom: e.nom, precise: e.precision === "commune" },
+        properties: { numero: e.numero, nom: e.nom, precise: !!e.sites[i]?.insee },
       });
-    }
+    });
   }
   return { type: "FeatureCollection", features };
 }

@@ -94,9 +94,16 @@ def area(nom, kind, code):
 
 
 def load_overrides():
+    """data/lieux.csv : sans communes, « note » doit être dept:CODE[;CODE] ou region:CODE[;CODE].
+
+    Avec des communes, « note » n'est qu'un commentaire.
+    """
     out = {}
-    with open(DATA / "lieux.csv", newline="") as f:
-        for row in csv.DictReader(f):
+    with open(DATA / "lieux.csv", newline="", encoding="utf-8") as f:
+        for line, row in enumerate(csv.DictReader(f), start=2):
+            note = row["note"] or ""
+            if not row["communes"] and not re.fullmatch(r"(dept|region):\w+(;\w+)*", note):
+                raise SystemExit(f"lieux.csv, ligne {line} : sans commune, la note « {note} » doit être dept:CODE ou region:CODE.")
             out[int(row["numero"])] = row
     return out
 
@@ -144,7 +151,8 @@ def anonymise(raw):
     """Retire les noms de personnes des champs publiés.
 
     Les règles vivent dans data/private/anonymisation.csv (non versionné : le
-    versionner republierait les noms). Colonnes : numero, champ, chercher, remplacer.
+    versionner republierait les noms). Colonnes : numero, champ, chercher, remplacer,
+    nom (facultatif : le nom seul, cherché ensuite dans tout ce qui est publié).
     Échoue si le fichier manque, si une règle est invalide ou ne s'applique plus.
     Renvoie les règles, pour vérifier ensuite qu'aucun texte cherché ne subsiste.
     """
@@ -206,9 +214,13 @@ def main():
         CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False))
     out = DATA / "enquetes.geojson"
     # Cherche dans les valeurs décodées : dans le JSON sérialisé, « " » et « \\ » sont échappés.
+    # Le texte exact de chaque règle, et le nom seul (mot entier, sans casse) partout ailleurs.
+    checks = [(r, lambda s, c=r["chercher"]: c in s) for r in rules]
+    checks += [(r, re.compile(rf"\b{re.escape(r['nom'].strip())}\b", re.I).search)
+               for r in rules if (r.get("nom") or "").strip()]
     leaks = sorted({f"règle #{r['numero'].strip()} → enquête #{f['id']} ({k})"
-                    for r in rules for f in features for k, v in f["properties"].items()
-                    if any(r["chercher"] in s for s in strings(v))})
+                    for r, found in checks for f in features for k, v in f["properties"].items()
+                    if any(found(s) for s in strings(v))})
     if leaks:
         raise SystemExit("Anonymisation incomplète, texte retrouvé : " + "; ".join(leaks) + ". Publication refusée.")
     text = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2)

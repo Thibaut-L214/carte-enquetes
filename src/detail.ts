@@ -1,4 +1,4 @@
-import { cleanTitle, esc, formatDate, placeLabel, type Enquete } from "./data";
+import { cleanTitle, esc, formatDate, isApproximate, placeLabel, type Enquete } from "./data";
 
 const safeUrl = (u: string | null): string | null => {
   if (!u) return null;
@@ -64,10 +64,7 @@ export function renderDetail(e: Enquete): string {
     .filter(Boolean)
     .map((p) => `<p>${esc(p)}</p>`)
     .join("");
-  const approx =
-    e.precision === "departement" || e.precision === "region"
-      ? `<span class="detail__approx">position approximative</span>`
-      : "";
+  const approx = isApproximate(e) ? `<span class="detail__approx">position approximative</span>` : "";
   const actions = [
     link(e.site_enquete, "Voir l'enquête", "btn btn--primary"),
     link(e.petition, "Signer la pétition", "btn btn--accent"),
