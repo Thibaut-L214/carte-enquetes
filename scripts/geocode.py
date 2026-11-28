@@ -12,6 +12,7 @@ Les réponses API sont mises en cache dans data/geocache.json.
 """
 import csv
 import json
+import re
 import time
 import unicodedata
 import urllib.parse
@@ -137,26 +138,48 @@ def anonymise(raw):
 
     Les règles vivent dans data/private/anonymisation.csv (non versionné : le
     versionner republierait les noms). Colonnes : numero, champ, chercher, remplacer.
-    Échoue si le fichier manque, si une règle ne s'applique plus, ou si un nom
-    subsiste ailleurs dans les champs publiés.
+    Échoue si le fichier manque, si une règle est invalide ou ne s'applique plus.
+    Renvoie les règles, pour vérifier ensuite qu'aucun texte cherché ne subsiste.
     """
     if not ANONYMISATION.exists():
         raise SystemExit(f"{ANONYMISATION} manquant : publication refusée.")
     by_num = {e["Numéro"]: e for e in raw}
-    with open(ANONYMISATION, newline="") as f:
+    with open(ANONYMISATION, newline="", encoding="utf-8-sig") as f:
         rules = list(csv.DictReader(f))
-    for r in rules:
-        e = by_num.get(int(r["numero"]))
-        val = (e or {}).get(r["champ"]) or ""
-        if r["chercher"] not in val:
-            raise SystemExit(f"Règle d'anonymisation #{r['numero']} sans effet : texte introuvable dans « {r['champ']} ».")
-        e[r["champ"]] = " ".join(val.replace(r["chercher"], r["remplacer"]).split())
-    return [r["chercher"] for r in rules]
+    for line, r in enumerate(rules, start=2):
+        num, champ, chercher = (r.get("numero") or "").strip(), r.get("champ"), r.get("chercher")
+        where = f"{ANONYMISATION.name}, ligne {line}"
+        if not chercher:
+            raise SystemExit(f"{where} : colonne « chercher » vide.")
+        if not num.isdigit() or int(num) not in by_num:
+            raise SystemExit(f"{where} : enquête « {num} » inconnue.")
+        if champ not in PUBLIC_FIELDS:
+            raise SystemExit(f"{where} : champ « {champ} » inconnu ou non publié.")
+        e = by_num[int(num)]
+        val = e.get(champ) or ""
+        if not isinstance(val, str):
+            raise SystemExit(f"{where} : le champ « {champ} » n'est pas un texte.")
+        if chercher not in val:
+            raise SystemExit(f"Règle d'anonymisation #{num} sans effet : texte introuvable dans « {champ} ».")
+        # Resserre les espaces laissés par le retrait, sans toucher aux retours à la ligne.
+        e[champ] = re.sub(r"[^\S\n]+", " ", val.replace(chercher, r.get("remplacer") or "")).strip()
+    return rules
+
+
+def strings(o):
+    if isinstance(o, str):
+        yield o
+    elif isinstance(o, dict):
+        for v in o.values():
+            yield from strings(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from strings(v)
 
 
 def main():
-    raw = json.loads((DATA / "private" / "enquetes.raw.json").read_text())
-    removed = anonymise(raw)
+    raw = json.loads((DATA / "private" / "enquetes.raw.json").read_text(encoding="utf-8"))
+    rules = anonymise(raw)
     overrides = load_overrides()
     features, failures, stats = [], [], {}
     try:
@@ -175,11 +198,14 @@ def main():
     finally:
         CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False))
     out = DATA / "enquetes.geojson"
-    text = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2)
-    leaks = [s for s in removed if s in text]
+    # Cherche dans les valeurs décodées : dans le JSON sérialisé, « " » et « \\ » sont échappés.
+    leaks = sorted({f"règle #{r['numero'].strip()} → enquête #{f['id']} ({k})"
+                    for r in rules for f in features for k, v in f["properties"].items()
+                    if any(r["chercher"] in s for s in strings(v))})
     if leaks:
-        raise SystemExit(f"Anonymisation incomplète, {len(leaks)} occurrence(s) restante(s) : publication refusée.")
-    out.write_text(text)
+        raise SystemExit("Anonymisation incomplète, texte retrouvé : " + "; ".join(leaks) + ". Publication refusée.")
+    text = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2)
+    out.write_text(text, encoding="utf-8")
     print(f"{len(features)} features -> {out}")
     print("précision :", stats)
     for f in failures:
