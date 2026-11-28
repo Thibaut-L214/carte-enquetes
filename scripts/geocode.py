@@ -129,8 +129,34 @@ def resolve(e, ov, failures):
     return [], "aucune"
 
 
+ANONYMISATION = DATA / "private" / "anonymisation.csv"
+
+
+def anonymise(raw):
+    """Retire les noms de personnes des champs publiés.
+
+    Les règles vivent dans data/private/anonymisation.csv (non versionné : le
+    versionner republierait les noms). Colonnes : numero, champ, chercher, remplacer.
+    Échoue si le fichier manque, si une règle ne s'applique plus, ou si un nom
+    subsiste ailleurs dans les champs publiés.
+    """
+    if not ANONYMISATION.exists():
+        raise SystemExit(f"{ANONYMISATION} manquant : publication refusée.")
+    by_num = {e["Numéro"]: e for e in raw}
+    with open(ANONYMISATION, newline="") as f:
+        rules = list(csv.DictReader(f))
+    for r in rules:
+        e = by_num.get(int(r["numero"]))
+        val = (e or {}).get(r["champ"]) or ""
+        if r["chercher"] not in val:
+            raise SystemExit(f"Règle d'anonymisation #{r['numero']} sans effet : texte introuvable dans « {r['champ']} ».")
+        e[r["champ"]] = " ".join(val.replace(r["chercher"], r["remplacer"]).split())
+    return [r["chercher"] for r in rules]
+
+
 def main():
     raw = json.loads((DATA / "private" / "enquetes.raw.json").read_text())
+    removed = anonymise(raw)
     overrides = load_overrides()
     features, failures, stats = [], [], {}
     try:
@@ -149,7 +175,11 @@ def main():
     finally:
         CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False))
     out = DATA / "enquetes.geojson"
-    out.write_text(json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2))
+    text = json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, indent=2)
+    leaks = [s for s in removed if s in text]
+    if leaks:
+        raise SystemExit(f"Anonymisation incomplète, {len(leaks)} occurrence(s) restante(s) : publication refusée.")
+    out.write_text(text)
     print(f"{len(features)} features -> {out}")
     print("précision :", stats)
     for f in failures:

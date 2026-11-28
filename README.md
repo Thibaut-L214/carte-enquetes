@@ -19,6 +19,8 @@ npm run build    # vérifie les types puis génère dist/
 3. Si une nouvelle enquête a un lieu précis, l'ajouter dans `data/lieux.csv` au format `numero,Commune|code_dept`.
 4. `python3 scripts/geocode.py` produit `data/enquetes.geojson`, le seul fichier publié.
 
+Avant d'écrire le GeoJSON, `geocode.py` retire les noms de personnes des champs publiés. Les règles sont dans `data/private/anonymisation.csv` (colonnes `numero,champ,chercher,remplacer`). Ce fichier n'est pas versionné, car le versionner republierait les noms. Le script refuse de publier si le fichier manque, si une règle ne trouve plus son texte, ou si un nom subsiste dans le résultat. Après chaque nouvel export Notion, relire les nouvelles descriptions et compléter ces règles.
+
 `scripts/geocode.py` choisit les champs publiés (`PUBLIC_FIELDS`). Ne sont jamais publiés : les vidéos non floutées, les images brutes, le Drive, le stockage froid, l'espace média Notion, « Demandes et suites » et le texte brut de « Lieu ».
 
 ## Police FatFrank
